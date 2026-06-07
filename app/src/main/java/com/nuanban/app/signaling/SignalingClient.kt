@@ -32,10 +32,10 @@ class SignalingClient(
         ws?.send(encodeOutgoing(msg))
     }
 
+    // cancel() 立即关闭 socket（不走优雅握手），避免读线程悬挂。
+    // 不动注入的 OkHttpClient（可能被共享 / 需重连）——其生命周期由调用方管理。
     fun close() {
         ws?.cancel()
         ws = null
-        client.connectionPool.evictAll()
-        client.dispatcher.executorService.shutdown()
     }
 }
