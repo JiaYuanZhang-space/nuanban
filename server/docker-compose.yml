@@ -6,3 +6,13 @@ services:
       - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
     command: ["-c", "/etc/coturn/turnserver.conf"]
     restart: unless-stopped
+
+  server:
+    build: .
+    network_mode: host          # 直接绑宿主 8080
+    volumes:
+      - ./data:/data            # SQLite 持久化
+    environment:
+      - PORT=8080
+      - DB_PATH=/data/nuanban.db
+    restart: unless-stopped

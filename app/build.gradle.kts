@@ -16,8 +16,8 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 开发期后端地址：模拟器访问宿主机用 10.0.2.2；真机填局域网 IP
-        buildConfigField("String", "BACKEND_HTTP", "\"http://10.0.0.204:8080\"")
-        buildConfigField("String", "BACKEND_WS", "\"ws://10.0.0.204:8080\"")
+        buildConfigField("String", "BACKEND_HTTP", "\"http://49.235.137.148:8080\"")
+        buildConfigField("String", "BACKEND_WS", "\"ws://49.235.137.148:8080\"")
         // TURN 中转（跨网络通话用）。部署 coturn 后填：URL 如 "turn:1.2.3.4:3478"。
         // 留空则只用 STUN（仅同局域网/易穿透网络可通）。
         buildConfigField("String", "TURN_URL", "\"turn:49.235.137.148:3478\"")
