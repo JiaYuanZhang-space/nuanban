@@ -15,7 +15,7 @@ import com.nuanban.app.ui.generateQrBitmap
 @Composable
 fun ElderHomeScreen(vm: ElderViewModel) {
     val state by vm.state.collectAsState()
-    LaunchedEffect(Unit) { vm.ensureRegistered("家里老人") }
+    LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     // 注册完成（deviceId 就绪）后再连信令监听来电——避免首次进屏 creds 尚未保存的竞态。
@@ -43,6 +43,7 @@ fun ElderHomeScreen(vm: ElderViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("让孩子扫这个码", fontSize = 28.sp)
+        Text("本机：${android.os.Build.MODEL}  编号 ${state.deviceId?.takeLast(6) ?: "…"}", fontSize = 16.sp)
         val qr = state.qrPayload
         if (qr != null) {
             Image(generateQrBitmap(qr).asImageBitmap(), contentDescription = "配对二维码",

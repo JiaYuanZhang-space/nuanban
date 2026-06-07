@@ -27,8 +27,16 @@ private class VMFactory(
 
 @Composable
 fun AppNav(container: AppContainer) {
-    var role by remember { mutableStateOf<String?>(null) }
     val factory = remember { VMFactory(container.api, container.credentialStore) }
+    var role by remember { mutableStateOf<String?>(null) }
+    var booted by remember { mutableStateOf(false) }
+
+    // 启动时读已存角色——配对过就直接进对应主屏，不用每次重选。
+    LaunchedEffect(Unit) {
+        role = container.credentialStore.load()?.role
+        booted = true
+    }
+    if (!booted) return
 
     when (role) {
         "elder" -> ElderHomeScreen(viewModel(factory = factory))

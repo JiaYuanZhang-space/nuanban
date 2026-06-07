@@ -17,7 +17,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 fun HelperHomeScreen(vm: HelperViewModel) {
     val state by vm.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { vm.ensureRegistered("我") }
+    LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { vm.onScanned(it) }
@@ -25,6 +25,7 @@ fun HelperHomeScreen(vm: HelperViewModel) {
 
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("我家的人", fontSize = 28.sp)
+        Text("本机：${android.os.Build.MODEL}  编号 ${state.deviceId?.takeLast(6) ?: "…"}", fontSize = 16.sp)
         Button(
             onClick = {
                 scanLauncher.launch(ScanOptions().setOrientationLocked(false).setPrompt("对准老人手机上的码"))
@@ -35,7 +36,7 @@ fun HelperHomeScreen(vm: HelperViewModel) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(state.peers) { p ->
                 Button(onClick = { com.nuanban.app.helper.CallActivity.start(context, p.deviceId) }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                    Text("帮 ${p.name}", fontSize = 22.sp)
+                    Text("帮 ${p.name}  ·  编号 ${p.deviceId.takeLast(6)}", fontSize = 20.sp)
                 }
             }
         }
