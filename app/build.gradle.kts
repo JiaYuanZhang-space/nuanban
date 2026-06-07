@@ -16,8 +16,8 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 开发期后端地址：模拟器访问宿主机用 10.0.2.2；真机填局域网 IP
-        buildConfigField("String", "BACKEND_HTTP", "\"http://10.0.2.2:8080\"")
-        buildConfigField("String", "BACKEND_WS", "\"ws://10.0.2.2:8080\"")
+        buildConfigField("String", "BACKEND_HTTP", "\"http://10.0.0.204:8080\"")
+        buildConfigField("String", "BACKEND_WS", "\"ws://10.0.0.204:8080\"")
     }
 
     buildTypes {

@@ -7,3 +7,4 @@ local.properties
 captures/
 .cxx/
 .kotlin/
+gradle/gradle-daemon-jvm.properties
