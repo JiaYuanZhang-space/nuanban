@@ -18,17 +18,21 @@ fun ElderHomeScreen(vm: ElderViewModel) {
     LaunchedEffect(Unit) { vm.ensureRegistered("家里老人") }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    DisposableEffect(Unit) {
-        val container = (context.applicationContext as com.nuanban.app.NuanbanApp).container
-        val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
+    // 注册完成（deviceId 就绪）后再连信令监听来电——避免首次进屏 creds 尚未保存的竞态。
+    DisposableEffect(state.deviceId) {
         var sc: com.nuanban.app.signaling.SignalingClient? = null
-        if (creds != null) {
-            sc = com.nuanban.app.signaling.SignalingClient(container.backendWs, onIncoming = { msg ->
-                if (msg is com.nuanban.app.signaling.Incoming.IncomingCall) {
-                    com.nuanban.app.elder.IncomingCallActivity.start(context, msg.from)
-                }
-            })
-            sc.connect(creds.deviceId, creds.token)
+        val id = state.deviceId
+        if (id != null) {
+            val container = (context.applicationContext as com.nuanban.app.NuanbanApp).container
+            val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
+            if (creds != null) {
+                sc = com.nuanban.app.signaling.SignalingClient(container.backendWs, onIncoming = { msg ->
+                    if (msg is com.nuanban.app.signaling.Incoming.IncomingCall) {
+                        com.nuanban.app.elder.IncomingCallActivity.start(context, msg.from)
+                    }
+                })
+                sc.connect(creds.deviceId, creds.token)
+            }
         }
         onDispose { sc?.close() }
     }
