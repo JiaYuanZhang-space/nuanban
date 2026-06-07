@@ -3,8 +3,12 @@ package com.nuanban.app.helper
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import com.nuanban.app.NuanbanApp
 import com.nuanban.app.rtc.ControlCommand
@@ -20,13 +24,20 @@ import org.webrtc.MediaConstraints
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
+import kotlin.math.hypot
 
 class CallActivity : ComponentActivity() {
     private lateinit var signaling: SignalingClient
     private var session: WebRtcSession? = null
     private lateinit var renderer: SurfaceViewRenderer
+    private lateinit var modeButton: Button
     private var elderId: String? = null
-    private var controlEnabled = true   // 查看/控制 开关
+    private var controlEnabled = true   // 查看 / 控制 开关
+
+    // 手势识别：按下记录起点，抬起判断是点按还是滑动
+    private var downX = 0f
+    private var downY = 0f
+    private var downT = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,8 +48,15 @@ class CallActivity : ComponentActivity() {
             init(RtcFactory.eglBase.eglBaseContext, null)
             setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
         }
-        val root = FrameLayout(this).apply { addView(renderer) }
-        root.setOnTouchListener { v, e -> if (controlEnabled) onTouch(v.width, v.height, e) else false }
+        val root = FrameLayout(this)
+        root.addView(
+            renderer,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        root.addView(buildButtonBar())
+        root.setOnTouchListener { v, e -> onTouch(v.width, v.height, e) }
         setContentView(root)
 
         val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
@@ -46,6 +64,32 @@ class CallActivity : ComponentActivity() {
         if (creds != null) signaling.connect(creds.deviceId, creds.token)
 
         startCall(container)
+    }
+
+    private fun buildButtonBar(): LinearLayout {
+        modeButton = Button(this).apply {
+            text = "控制中"
+            textSize = 16f
+            setOnClickListener {
+                controlEnabled = !controlEnabled
+                text = if (controlEnabled) "控制中" else "仅查看"
+            }
+        }
+        val hangup = Button(this).apply {
+            text = "挂断"
+            textSize = 16f
+            setOnClickListener { endCall() }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val lp = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.BOTTOM }
+            layoutParams = lp
+            val each = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            addView(modeButton, each)
+            addView(hangup, each)
+        }
     }
 
     private fun startCall(container: com.nuanban.app.AppContainer) {
@@ -57,27 +101,44 @@ class CallActivity : ComponentActivity() {
         val audioSource: AudioSource = RtcFactory.factory.createAudioSource(MediaConstraints())
         s.addLocalAudio(RtcFactory.factory.createAudioTrack("mic", audioSource))
         session = s
-        // 发起呼叫信令；老人接听后会发 Offer（老人端是 offerer）
-        signaling.send(Outgoing.Call(peer))
+        signaling.send(Outgoing.Call(peer))   // 老人接听后会发 Offer（老人=offerer）
     }
 
     private fun onSignal(msg: Incoming) {
         when (msg) {
-            is Incoming.Offer -> session?.onRemoteOffer(msg.sdp)   // 老人 offer → 我 answer
+            is Incoming.Offer -> session?.onRemoteOffer(msg.sdp)
             is Incoming.Ice -> session?.onRemoteIce(msg.candidateJson)
-            is Incoming.Rejected, is Incoming.Hangup, is Incoming.PeerOffline -> runOnUiThread { endCall() }
+            is Incoming.Rejected, is Incoming.Hangup, is Incoming.PeerOffline ->
+                runOnUiThread { endCall() }
             else -> {}
         }
     }
 
+    // 区分点按与滑动：位移小=Tap，位移大=Swipe
     private fun onTouch(w: Int, h: Int, e: MotionEvent): Boolean {
-        if (e.action == MotionEvent.ACTION_UP) {
-            session?.sendControl(ControlCommand.Tap(normX(e.x, w), normY(e.y, h)))
+        if (!controlEnabled || w == 0 || h == 0) return false
+        when (e.action) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x; downY = e.y; downT = System.currentTimeMillis()
+            }
+            MotionEvent.ACTION_UP -> {
+                val dist = hypot((e.x - downX).toDouble(), (e.y - downY).toDouble())
+                val dt = (System.currentTimeMillis() - downT).toInt()
+                if (dist < TAP_SLOP_PX) {
+                    session?.sendControl(ControlCommand.Tap(normX(e.x, w), normY(e.y, h)))
+                } else {
+                    session?.sendControl(
+                        ControlCommand.Swipe(
+                            normX(downX, w), normY(downY, h),
+                            normX(e.x, w), normY(e.y, h),
+                            dt.coerceIn(50, 2000)
+                        )
+                    )
+                }
+            }
         }
         return true
     }
-
-    fun setControlEnabled(on: Boolean) { controlEnabled = on }
 
     private fun endCall() {
         elderId?.let { signaling.send(Outgoing.Hangup(it)) }
@@ -90,6 +151,7 @@ class CallActivity : ComponentActivity() {
     override fun onDestroy() { endCall(); super.onDestroy() }
 
     companion object {
+        private const val TAP_SLOP_PX = 24.0
         const val EXTRA_ELDER = "elder"
         fun start(ctx: Context, elderId: String) {
             ctx.startActivity(Intent(ctx, CallActivity::class.java).putExtra(EXTRA_ELDER, elderId))
