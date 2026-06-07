@@ -57,5 +57,12 @@ export function createBindingRouter(svc: BindingService): Router {
     res.json({ peers: svc.listPeers(deviceId) });
   });
 
+  // 解除与某对端的绑定
+  r.delete('/bindings/:peerId', requireAuth, (req, res) => {
+    const deviceId = (req as any).deviceId as string;
+    const removed = svc.deleteBinding(deviceId, req.params.peerId);
+    res.json({ removed });
+  });
+
   return r;
 }

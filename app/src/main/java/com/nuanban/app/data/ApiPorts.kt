@@ -9,4 +9,5 @@ interface HelperApi {
     suspend fun register(role: String, name: String): RegisterResponse
     suspend fun createBinding(helperToken: String, code: String): String
     suspend fun listPeers(token: String): List<Peer>
+    suspend fun deletePeer(token: String, peerId: String)
 }

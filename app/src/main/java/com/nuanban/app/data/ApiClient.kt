@@ -35,6 +35,17 @@ class ApiClient(
         return get("/api/peers", token, PeersResponse.serializer()).peers
     }
 
+    override suspend fun deletePeer(token: String, peerId: String) = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$baseUrl/api/bindings/$peerId")
+            .delete()
+            .header("Authorization", "Bearer $token")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw ApiException(resp.code, resp.body?.string() ?: "")
+        }
+    }
+
     private suspend fun <T> post(
         path: String, body: String, bearer: String?,
         deserializer: kotlinx.serialization.DeserializationStrategy<T>,

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModel
 import com.nuanban.app.AppContainer
+import com.nuanban.app.data.AliasStore
 import com.nuanban.app.data.ApiClient
 import com.nuanban.app.data.CredentialStore
 import com.nuanban.app.ui.elder.ElderHomeScreen
@@ -17,17 +18,18 @@ import com.nuanban.app.ui.role.RoleScreen
 private class VMFactory(
     private val api: ApiClient,
     private val store: CredentialStore,
+    private val aliasStore: AliasStore,
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
         modelClass.isAssignableFrom(ElderViewModel::class.java) -> ElderViewModel(api, store) as T
-        modelClass.isAssignableFrom(HelperViewModel::class.java) -> HelperViewModel(api, store) as T
+        modelClass.isAssignableFrom(HelperViewModel::class.java) -> HelperViewModel(api, store, aliasStore) as T
         else -> throw IllegalArgumentException("unknown vm $modelClass")
     }
 }
 
 @Composable
 fun AppNav(container: AppContainer) {
-    val factory = remember { VMFactory(container.api, container.credentialStore) }
+    val factory = remember { VMFactory(container.api, container.credentialStore, container.aliasStore) }
     var role by remember { mutableStateOf<String?>(null) }
     var booted by remember { mutableStateOf(false) }
 

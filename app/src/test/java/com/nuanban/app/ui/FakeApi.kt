@@ -18,4 +18,12 @@ class FakeApi(
         lastBindCode = code; return bindElderId
     }
     override suspend fun listPeers(token: String): List<Peer> = peersResult
+    var lastDeletedPeer: String? = null
+    override suspend fun deletePeer(token: String, peerId: String) { lastDeletedPeer = peerId }
+}
+
+class FakeAliasStore(private val map: MutableMap<String, String> = mutableMapOf()) : AliasStore {
+    override suspend fun all(): Map<String, String> = map.toMap()
+    override suspend fun set(peerId: String, alias: String) { map[peerId] = alias }
+    override suspend fun remove(peerId: String) { map.remove(peerId) }
 }

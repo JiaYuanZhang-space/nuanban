@@ -66,6 +66,17 @@ export class BindingService {
     return !!row;
   }
 
+  // 解除 a 与 b 之间的绑定（双向）。返回是否删除了记录。
+  deleteBinding(a: string, b: string): boolean {
+    const info = this.db
+      .prepare(
+        `DELETE FROM bindings
+         WHERE (elder_id = ? AND helper_id = ?) OR (elder_id = ? AND helper_id = ?)`
+      )
+      .run(a, b, b, a);
+    return info.changes > 0;
+  }
+
   // 列出某设备绑定的对端
   listPeers(deviceId: string): Peer[] {
     const rows = this.db
