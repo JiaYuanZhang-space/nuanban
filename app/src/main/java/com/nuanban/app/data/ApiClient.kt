@@ -14,24 +14,24 @@ class ApiClient(
     private val baseUrl: String,
     private val client: OkHttpClient = OkHttpClient(),
     private val json: Json = Json { ignoreUnknownKeys = true },
-) {
+) : ElderApi, HelperApi {
     private val JSON = "application/json; charset=utf-8".toMediaType()
 
-    suspend fun register(role: String, name: String): RegisterResponse {
+    override suspend fun register(role: String, name: String): RegisterResponse {
         val body = json.encodeToString(RegisterRequest.serializer(), RegisterRequest(role, name))
         return post("/api/devices/register", body, null, RegisterResponse.serializer())
     }
 
-    suspend fun startPairing(elderToken: String): String {
+    override suspend fun startPairing(elderToken: String): String {
         return post("/api/pairing/start", "{}", elderToken, PairingStartResponse.serializer()).code
     }
 
-    suspend fun createBinding(helperToken: String, code: String): String {
+    override suspend fun createBinding(helperToken: String, code: String): String {
         val body = json.encodeToString(BindRequest.serializer(), BindRequest(code))
         return post("/api/bindings", body, helperToken, BindResponse.serializer()).elderId
     }
 
-    suspend fun listPeers(token: String): List<Peer> {
+    override suspend fun listPeers(token: String): List<Peer> {
         return get("/api/peers", token, PeersResponse.serializer()).peers
     }
 
