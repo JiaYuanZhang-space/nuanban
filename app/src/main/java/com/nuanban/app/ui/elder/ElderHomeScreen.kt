@@ -15,7 +15,28 @@ import com.nuanban.app.ui.generateQrBitmap
 @Composable
 fun ElderHomeScreen(vm: ElderViewModel) {
     val state by vm.state.collectAsState()
-    LaunchedEffect(Unit) { vm.ensureRegistered("家里老人") }
+    LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // 注册完成（deviceId 就绪）后挂到全局共享信令连接，监听来电。
+    // 用共享连接（非自建）——避免与来电页争抢同一 deviceId 的 presence。
+    DisposableEffect(state.deviceId) {
+        var remove: (() -> Unit)? = null
+        val id = state.deviceId
+        if (id != null) {
+            val container = (context.applicationContext as com.nuanban.app.NuanbanApp).container
+            val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
+            if (creds != null) {
+                container.ensureSignalingConnected(creds.deviceId, creds.token)
+                remove = container.signalingHub.add { msg ->
+                    if (msg is com.nuanban.app.signaling.Incoming.IncomingCall) {
+                        com.nuanban.app.elder.IncomingCallActivity.start(context, msg.from)
+                    }
+                }
+            }
+        }
+        onDispose { remove?.invoke() }
+    }
 
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -23,6 +44,7 @@ fun ElderHomeScreen(vm: ElderViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("让孩子扫这个码", fontSize = 28.sp)
+        Text("本机：${android.os.Build.MODEL}  编号 ${state.deviceId?.takeLast(6) ?: "…"}", fontSize = 16.sp)
         val qr = state.qrPayload
         if (qr != null) {
             Image(generateQrBitmap(qr).asImageBitmap(), contentDescription = "配对二维码",

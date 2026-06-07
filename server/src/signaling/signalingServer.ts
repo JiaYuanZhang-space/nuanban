@@ -15,6 +15,7 @@ export function attachSignaling(
 ): Presence {
   wss.on('connection', (ws: WebSocket) => {
     const state: ConnState = { deviceId: null };
+    console.log('[ws] connection opened');
 
     const reply = (msg: ServerMessage) =>
       ws.send(encodeServerMessage(msg), (err) => {
@@ -36,6 +37,7 @@ export function attachSignaling(
         }
         state.deviceId = deviceId;
         presence.add(deviceId, ws);
+        console.log(`[ws] auth OK ${deviceId}`);
         reply({ type: 'auth-ok' });
         return;
       }
@@ -68,11 +70,13 @@ function handleSignal(
   const toId = msg.to;
 
   if (!svc.areBound(fromId, toId)) {
+    console.log(`[ws] ${msg.type} ${fromId} -> ${toId} REJECTED not-bound`);
     reply({ type: 'error', reason: 'not bound' });
     return;
   }
 
   const target = presence.get(toId);
+  console.log(`[ws] ${msg.type} ${fromId} -> ${toId} (peer ${target ? 'online' : 'OFFLINE'})`);
 
   // 被叫离线：call 触发推送，其余丢弃
   if (!target) {

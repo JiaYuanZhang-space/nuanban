@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">暖伴</string>
+    <string name="accessibility_desc">暖伴用于在你同意后，让家人远程帮你操作手机</string>
 </resources>

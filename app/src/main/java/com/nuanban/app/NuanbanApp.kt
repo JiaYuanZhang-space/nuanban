@@ -9,5 +9,6 @@ class NuanbanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        com.nuanban.app.rtc.RtcFactory.init(this)
     }
 }
