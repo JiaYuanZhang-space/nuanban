@@ -60,6 +60,7 @@ class CallActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.setOnTouchListener { v, e -> onScreenTouch(v.width, v.height, e) }
         setContentView(root)
+        enableImmersive()
         addFloatingControls()
 
         val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
@@ -110,6 +111,16 @@ class CallActivity : ComponentActivity() {
         panel.addView(modeButton)
         panel.addView(navButton("挂断", danger = true) { endCall() })
         root.addView(panel)
+        ball.bringToFront(); panel.bringToFront()
+    }
+
+    // 全屏沉浸：隐藏系统状态栏/导航栏，画面与悬浮球占满整屏
+    private fun enableImmersive() {
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        val c = androidx.core.view.WindowInsetsControllerCompat(window, root)
+        c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        c.systemBarsBehavior =
+            androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
     private fun expand() {
