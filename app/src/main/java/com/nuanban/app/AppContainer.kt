@@ -25,9 +25,16 @@ class AppContainer(appContext: Context) {
         signaling.connect(deviceId, token)
     }
 
-    // 开发期：自建 coturn 公网地址，部署后填真实值
-    val iceServers: List<org.webrtc.PeerConnection.IceServer> = listOf(
-        org.webrtc.PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer()
-        // 上线加： TURN: IceServer.builder("turn:<公网IP>:3478").setUsername("nuanban").setPassword("...").createIceServer()
-    )
+    // STUN（公网）+ 可选 TURN（部署 coturn 后经 BuildConfig 注入）。
+    val iceServers: List<org.webrtc.PeerConnection.IceServer> = buildList {
+        add(org.webrtc.PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer())
+        if (BuildConfig.TURN_URL.isNotBlank()) {
+            add(
+                org.webrtc.PeerConnection.IceServer.builder(BuildConfig.TURN_URL)
+                    .setUsername(BuildConfig.TURN_USER)
+                    .setPassword(BuildConfig.TURN_PASS)
+                    .createIceServer()
+            )
+        }
+    }
 }
