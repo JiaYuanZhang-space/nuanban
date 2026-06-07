@@ -60,4 +60,19 @@ describe('BindingService', () => {
     svc.createBinding(helper.deviceId, svc.startPairing(elder.deviceId));
     expect(svc.listPeers(helper.deviceId).length).toBe(1);
   });
+
+  it('deleteBinding removes the binding (both directions)', () => {
+    const elder = svc.registerDevice('elder', '奶奶');
+    const helper = svc.registerDevice('helper', '儿子');
+    svc.createBinding(helper.deviceId, svc.startPairing(elder.deviceId));
+
+    expect(svc.deleteBinding(helper.deviceId, elder.deviceId)).toBe(true);
+    expect(svc.areBound(elder.deviceId, helper.deviceId)).toBe(false);
+    expect(svc.listPeers(helper.deviceId)).toEqual([]);
+  });
+
+  it('deleteBinding returns false when no binding exists', () => {
+    const helper = svc.registerDevice('helper', '儿子');
+    expect(svc.deleteBinding(helper.deviceId, 'nope')).toBe(false);
+  });
 });

@@ -82,4 +82,25 @@ describe('binding routes', () => {
       .send({ code: 'BADXYZ' });
     expect(res.status).toBe(400);
   });
+
+  it('DELETE /api/bindings/:peerId removes a binding', async () => {
+    const elder = (await request(app).post('/api/devices/register')
+      .send({ role: 'elder', name: '奶奶' })).body;
+    const helper = (await request(app).post('/api/devices/register')
+      .send({ role: 'helper', name: '儿子' })).body;
+    const pair = await request(app).post('/api/pairing/start')
+      .set('Authorization', `Bearer ${elder.token}`).send();
+    await request(app).post('/api/bindings')
+      .set('Authorization', `Bearer ${helper.token}`).send({ code: pair.body.code });
+
+    const del = await request(app)
+      .delete(`/api/bindings/${elder.deviceId}`)
+      .set('Authorization', `Bearer ${helper.token}`);
+    expect(del.status).toBe(200);
+    expect(del.body.removed).toBe(true);
+
+    const peers = await request(app).get('/api/peers')
+      .set('Authorization', `Bearer ${helper.token}`);
+    expect(peers.body.peers).toEqual([]);
+  });
 });
