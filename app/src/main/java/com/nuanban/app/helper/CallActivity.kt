@@ -176,12 +176,17 @@ class CallActivity : ComponentActivity() {
         when (msg) {
             is com.nuanban.app.signaling.Incoming.Offer -> session?.onRemoteOffer(msg.sdp)
             is com.nuanban.app.signaling.Incoming.Ice -> session?.onRemoteIce(msg.candidateJson)
-            is com.nuanban.app.signaling.Incoming.Rejected,
-            is com.nuanban.app.signaling.Incoming.Hangup,
-            is com.nuanban.app.signaling.Incoming.PeerOffline -> runOnUiThread { endCall() }
+            is com.nuanban.app.signaling.Incoming.PeerOffline ->
+                runOnUiThread { toast("老人手机不在线，请确认对方已打开暖伴"); endCall() }
+            is com.nuanban.app.signaling.Incoming.Rejected ->
+                runOnUiThread { toast("对方拒绝了"); endCall() }
+            is com.nuanban.app.signaling.Incoming.Hangup -> runOnUiThread { endCall() }
             else -> {}
         }
     }
+
+    private fun toast(s: String) =
+        android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
     // 去黑边映射：把视图触摸点换算成画面内的归一化坐标
     private fun onScreenTouch(viewW: Int, viewH: Int, e: MotionEvent): Boolean {

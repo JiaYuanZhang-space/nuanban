@@ -5,9 +5,13 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
-// 连接 P1 信令 WebSocket：连上自动发 auth，把服务器消息转成 Incoming 经 onIncoming 回调暴露。
-// 关键：socket 未打开前调用 send() 的消息先入队，onOpen 时先发 auth 再 flush，避免静默丢包。
+// 连接 P1 信令 WebSocket：自动发 auth，消息转 Incoming 经回调暴露。
+// 关键稳定性：
+//  - 未连上前 send() 的消息入队，onOpen 先发 auth 再 flush（不丢呼叫）。
+//  - 断线（onFailure/onClosed）自动退避重连并重新 auth（老人端自愈保持在线）。
 class SignalingClient(
     private val url: String,
     private val client: OkHttpClient = OkHttpClient(),
@@ -17,16 +21,30 @@ class SignalingClient(
     private var ws: WebSocket? = null
     private var open = false
     private var auth: Outgoing.Auth? = null
-    private val pending = ArrayDeque<String>()   // 未连上前排队的待发消息
+    private val pending = ArrayDeque<String>()
+    private var closedByUser = false
+    private var attempts = 0
+    private val scheduler = Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "sig-reconnect").apply { isDaemon = true }
+    }
 
     fun connect(deviceId: String, token: String) {
-        synchronized(lock) { auth = Outgoing.Auth(deviceId, token) }
+        synchronized(lock) {
+            auth = Outgoing.Auth(deviceId, token)
+            closedByUser = false
+        }
+        openSocket()
+    }
+
+    private fun openSocket() {
+        synchronized(lock) { if (closedByUser) return }
         val req = Request.Builder().url(url).build()
-        ws = client.newWebSocket(req, object : WebSocketListener() {
+        val socket = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 synchronized(lock) {
                     open = true
-                    auth?.let { webSocket.send(encodeOutgoing(it)) }   // auth 必须先发
+                    attempts = 0
+                    auth?.let { webSocket.send(encodeOutgoing(it)) }
                     while (pending.isNotEmpty()) webSocket.send(pending.removeFirst())
                 }
             }
@@ -34,12 +52,23 @@ class SignalingClient(
                 parseIncoming(text)?.let(onIncoming)
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                synchronized(lock) { open = false }
+                onDrop()
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                synchronized(lock) { open = false }
+                onDrop()
             }
         })
+        synchronized(lock) { ws = socket }
+    }
+
+    private fun onDrop() {
+        synchronized(lock) {
+            open = false
+            if (closedByUser) return
+            val delaySec = (1L shl attempts.coerceAtMost(4)).coerceAtMost(30L) // 1,2,4,8,16,…≤30
+            attempts++
+            scheduler.schedule({ openSocket() }, delaySec, TimeUnit.SECONDS)
+        }
     }
 
     fun send(msg: Outgoing) {
@@ -50,14 +79,14 @@ class SignalingClient(
         }
     }
 
-    // cancel() 立即关闭 socket（不走优雅握手），避免读线程悬挂。
-    // 不动注入的 OkHttpClient（可能被共享 / 需重连）——其生命周期由调用方管理。
     fun close() {
         synchronized(lock) {
+            closedByUser = true
             open = false
             pending.clear()
         }
         ws?.cancel()
         ws = null
+        scheduler.shutdownNow()
     }
 }
