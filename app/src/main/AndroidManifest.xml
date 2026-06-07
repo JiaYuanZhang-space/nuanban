@@ -49,5 +49,11 @@
             android:turnScreenOn="true" />
 
         <activity android:name=".helper.CallActivity" android:exported="false" />
+
+        <activity
+            android:name=".helper.PortraitCaptureActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:stateNotNeeded="true" />
     </application>
 </manifest>

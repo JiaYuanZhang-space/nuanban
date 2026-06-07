@@ -2,14 +2,13 @@ package com.nuanban.app.ui.elder
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -18,6 +17,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.nuanban.app.elder.isInjectorEnabled
 import com.nuanban.app.elder.openAccessibilitySettings
 import com.nuanban.app.ui.generateQrBitmap
+import com.nuanban.app.ui.theme.FeishuGreen
+import com.nuanban.app.ui.theme.FeishuRed
+import com.nuanban.app.ui.theme.FeishuSubText
 
 @Composable
 fun ElderHomeScreen(vm: ElderViewModel) {
@@ -25,8 +27,6 @@ fun ElderHomeScreen(vm: ElderViewModel) {
     LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    // 注册完成（deviceId 就绪）后挂到全局共享信令连接，监听来电。
-    // 用共享连接（非自建）——避免与来电页争抢同一 deviceId 的 presence。
     DisposableEffect(state.deviceId) {
         var remove: (() -> Unit)? = null
         val id = state.deviceId
@@ -45,7 +45,6 @@ fun ElderHomeScreen(vm: ElderViewModel) {
         onDispose { remove?.invoke() }
     }
 
-    // 无障碍状态：从设置页返回时(ON_RESUME)重新检测
     val lifecycleOwner = LocalLifecycleOwner.current
     var a11yOn by remember { mutableStateOf(isInjectorEnabled(context)) }
     DisposableEffect(lifecycleOwner) {
@@ -57,31 +56,64 @@ fun ElderHomeScreen(vm: ElderViewModel) {
     }
 
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("让孩子扫这个码", fontSize = 28.sp)
-        Text("本机：${android.os.Build.MODEL}  编号 ${state.deviceId?.takeLast(6) ?: "…"}", fontSize = 16.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("暖伴", fontSize = 26.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary)
+        Text("本机 ${android.os.Build.MODEL} · 编号 ${state.deviceId?.takeLast(6) ?: "…"}",
+            fontSize = 13.sp, color = FeishuSubText)
 
+        // 无障碍状态卡
         if (!a11yOn) {
-            Button(
+            Card(
                 onClick = { openAccessibilitySettings(context) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-                modifier = Modifier.fillMaxWidth().height(72.dp),
-            ) { Text("⚠️ 点这里开启无障碍（孩子才能帮你操作）", fontSize = 18.sp) }
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = FeishuRed),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("⚠️ 还差一步", color = MaterialTheme.colorScheme.onError,
+                        fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("点这里开启「无障碍」，孩子才能帮你操作",
+                        color = MaterialTheme.colorScheme.onError, fontSize = 15.sp)
+                }
+            }
         } else {
-            Text("✅ 已开启无障碍，孩子可以远程帮你", fontSize = 16.sp, color = Color(0xFF2E7D32))
+            Text("✅ 已开启无障碍，孩子可以远程帮你", color = FeishuGreen, fontSize = 14.sp)
         }
-        val qr = state.qrPayload
-        if (qr != null) {
-            Image(generateQrBitmap(qr).asImageBitmap(), contentDescription = "配对二维码",
-                modifier = Modifier.size(280.dp))
-        } else {
-            Button(onClick = { vm.startPairing() }, modifier = Modifier.height(88.dp)) {
-                Text("生成配对码", fontSize = 24.sp)
+
+        // 二维码卡
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text("让孩子扫这个码", fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                val qr = state.qrPayload
+                if (qr != null) {
+                    Image(generateQrBitmap(qr).asImageBitmap(), contentDescription = "配对二维码",
+                        modifier = Modifier.size(260.dp))
+                    Text("扫码后即可绑定", fontSize = 14.sp, color = FeishuSubText)
+                } else {
+                    Button(
+                        onClick = { vm.startPairing() },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(72.dp),
+                    ) { Text("生成配对码", fontSize = 20.sp) }
+                }
             }
         }
-        state.error?.let { Text("出错：$it", fontSize = 18.sp) }
+
+        state.error?.let { Text("出错：$it", fontSize = 14.sp, color = FeishuRed) }
     }
 }
