@@ -18,23 +18,24 @@ fun ElderHomeScreen(vm: ElderViewModel) {
     LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    // 注册完成（deviceId 就绪）后再连信令监听来电——避免首次进屏 creds 尚未保存的竞态。
+    // 注册完成（deviceId 就绪）后挂到全局共享信令连接，监听来电。
+    // 用共享连接（非自建）——避免与来电页争抢同一 deviceId 的 presence。
     DisposableEffect(state.deviceId) {
-        var sc: com.nuanban.app.signaling.SignalingClient? = null
+        var remove: (() -> Unit)? = null
         val id = state.deviceId
         if (id != null) {
             val container = (context.applicationContext as com.nuanban.app.NuanbanApp).container
             val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
             if (creds != null) {
-                sc = com.nuanban.app.signaling.SignalingClient(container.backendWs, onIncoming = { msg ->
+                container.ensureSignalingConnected(creds.deviceId, creds.token)
+                remove = container.signalingHub.add { msg ->
                     if (msg is com.nuanban.app.signaling.Incoming.IncomingCall) {
                         com.nuanban.app.elder.IncomingCallActivity.start(context, msg.from)
                     }
-                })
-                sc.connect(creds.deviceId, creds.token)
+                }
             }
         }
-        onDispose { sc?.close() }
+        onDispose { remove?.invoke() }
     }
 
     Column(
