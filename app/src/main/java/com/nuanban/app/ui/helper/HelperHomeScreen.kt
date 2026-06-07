@@ -16,6 +16,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 @Composable
 fun HelperHomeScreen(vm: HelperViewModel) {
     val state by vm.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { vm.ensureRegistered("我") }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
@@ -33,7 +34,7 @@ fun HelperHomeScreen(vm: HelperViewModel) {
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(state.peers) { p ->
-                Button(onClick = { /* P3: 发起呼叫 */ }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Button(onClick = { com.nuanban.app.helper.CallActivity.start(context, p.deviceId) }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
                     Text("帮 ${p.name}", fontSize = 22.sp)
                 }
             }
