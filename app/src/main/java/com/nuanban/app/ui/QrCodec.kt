@@ -1,0 +1,15 @@
+package com.nuanban.app.ui
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+
+fun generateQrBitmap(content: String, size: Int = 720): Bitmap {
+    val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size)
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
+    for (x in 0 until size) for (y in 0 until size) {
+        bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+    }
+    return bmp
+}
