@@ -111,38 +111,38 @@ class CallActivity : ComponentActivity() {
         panel.x = ball.x; panel.y = ball.y
         ball.visibility = android.view.View.GONE
         panel.visibility = android.view.View.VISIBLE
-        panel.post { snapToEdge(panel) }
+        panel.post { clampToBounds(panel) }
     }
     private fun collapse() {
         ball.x = panel.x; ball.y = panel.y
         panel.visibility = android.view.View.GONE
         ball.visibility = android.view.View.VISIBLE
-        ball.post { snapToEdge(ball) }
+        ball.post { clampToBounds(ball) }
     }
 
-    // 拖动 + 区分点按；松手吸到最近的左右边
+    // 全屏自由拖动 + 区分点按；松手停在原地（仅夹进屏幕，不吸边）
     private fun attachDragTap(v: android.view.View, onTap: () -> Unit) {
         var sx = 0f; var sy = 0f; var rx = 0f; var ry = 0f; var moved = false
         v.setOnTouchListener { view, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> { sx = view.x; sy = view.y; rx = e.rawX; ry = e.rawY; moved = false }
                 MotionEvent.ACTION_MOVE -> {
-                    val nx = sx + (e.rawX - rx); val ny = sy + (e.rawY - ry)
                     if (hypot((e.rawX - rx).toDouble(), (e.rawY - ry).toDouble()) > dp(8f)) moved = true
-                    view.x = nx; view.y = ny
+                    view.x = sx + (e.rawX - rx)
+                    view.y = sy + (e.rawY - ry)
                 }
-                MotionEvent.ACTION_UP -> if (moved) snapToEdge(view) else onTap()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    if (moved) clampToBounds(view) else if (e.action == MotionEvent.ACTION_UP) onTap()
             }
             true
         }
     }
 
-    private fun snapToEdge(v: android.view.View) {
-        val parentW = root.width
-        if (parentW == 0) return
-        val targetX = if (v.x + v.width / 2 < parentW / 2) dp(8f) else parentW - v.width - dp(8f)
-        v.animate().x(targetX).setDuration(150).start()
+    // 不让拖出屏幕（保留落点，不吸边）
+    private fun clampToBounds(v: android.view.View) {
+        val maxX = (root.width - v.width).toFloat().coerceAtLeast(0f)
         val maxY = (root.height - v.height).toFloat().coerceAtLeast(0f)
+        v.x = v.x.coerceIn(0f, maxX)
         v.y = v.y.coerceIn(0f, maxY)
     }
 
