@@ -1,6 +1,7 @@
 package com.nuanban.app.ui
 
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModel
@@ -40,9 +41,19 @@ fun AppNav(container: AppContainer) {
     }
     if (!booted) return
 
+    val scope = rememberCoroutineScope()
+    // 切换身份：清掉本机身份 + 重置信令，回到角色选择
+    val onSwitch: () -> Unit = {
+        scope.launch {
+            container.credentialStore.clear()
+            container.resetForRoleSwitch()
+            role = null
+        }
+    }
+
     when (role) {
-        "elder" -> ElderHomeScreen(viewModel(factory = factory))
-        "helper" -> HelperHomeScreen(viewModel(factory = factory))
+        "elder" -> ElderHomeScreen(viewModel(factory = factory), onSwitch)
+        "helper" -> HelperHomeScreen(viewModel(factory = factory), onSwitch)
         else -> RoleScreen(onChoose = { role = it })
     }
 }

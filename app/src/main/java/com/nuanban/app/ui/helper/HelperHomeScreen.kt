@@ -22,7 +22,7 @@ import com.nuanban.app.ui.theme.FeishuSubText
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HelperHomeScreen(vm: HelperViewModel) {
+fun HelperHomeScreen(vm: HelperViewModel, onSwitch: () -> Unit = {}) {
     val state by vm.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
@@ -35,9 +35,12 @@ fun HelperHomeScreen(vm: HelperViewModel) {
     var renamePeer by remember { mutableStateOf<Peer?>(null) }
 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(8.dp))
-        Text("我家的人", fontSize = 26.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("我家的人", fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary)
+            TextButton(onClick = onSwitch) { Text("切换身份", fontSize = 14.sp) }
+        }
         Text("本机 ${android.os.Build.MODEL} · 编号 ${state.deviceId?.takeLast(6) ?: "…"}",
             fontSize = 13.sp, color = FeishuSubText)
 

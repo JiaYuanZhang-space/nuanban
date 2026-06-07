@@ -22,7 +22,7 @@ import com.nuanban.app.ui.theme.FeishuRed
 import com.nuanban.app.ui.theme.FeishuSubText
 
 @Composable
-fun ElderHomeScreen(vm: ElderViewModel) {
+fun ElderHomeScreen(vm: ElderViewModel, onSwitch: () -> Unit = {}) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
 
@@ -60,9 +60,12 @@ fun ElderHomeScreen(vm: ElderViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text("暖伴", fontSize = 26.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("暖伴", fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary)
+            TextButton(onClick = onSwitch) { Text("切换身份", fontSize = 14.sp) }
+        }
         Text("本机 ${android.os.Build.MODEL} · 编号 ${state.deviceId?.takeLast(6) ?: "…"}",
             fontSize = 13.sp, color = FeishuSubText)
 
