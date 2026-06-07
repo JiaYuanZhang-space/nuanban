@@ -16,6 +16,11 @@ function main() {
 
   const app = express();
   app.use(express.json());
+  // 开发期请求日志：看每次 register/pairing/bind 命中
+  app.use((req, _res, next) => {
+    console.log(`${new Date().toISOString().slice(11, 19)} ${req.method} ${req.url}`);
+    next();
+  });
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.use('/api', createBindingRouter(svc));
 
