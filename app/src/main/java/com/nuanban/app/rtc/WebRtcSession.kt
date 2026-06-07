@@ -36,6 +36,11 @@ class WebRtcSession(
     private val pc: PeerConnection
     private var controlChannel: DataChannel? = null
 
+    // 远端 SDP 设好前到达的 ICE 候选先缓存，设好后补上（防止过早 addIceCandidate 被丢）
+    private val iceLock = Any()
+    private var remoteSet = false
+    private val pendingIce = mutableListOf<IceCandidate>()
+
     init {
         val cfg = PeerConnection.RTCConfiguration(iceServers).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
@@ -95,6 +100,7 @@ class WebRtcSession(
     fun onRemoteOffer(sdp: String) {
         pc.setRemoteDescription(object : SimpleSdp() {
             override fun onSetSuccess() {
+                flushIce()
                 pc.createAnswer(object : SimpleSdp() {
                     override fun onCreateSuccess(answer: SessionDescription) {
                         pc.setLocalDescription(SimpleSdp(), answer)
@@ -106,11 +112,25 @@ class WebRtcSession(
     }
 
     fun onRemoteAnswer(sdp: String) {
-        pc.setRemoteDescription(SimpleSdp(), SessionDescription(SessionDescription.Type.ANSWER, sdp))
+        pc.setRemoteDescription(object : SimpleSdp() {
+            override fun onSetSuccess() { flushIce() }
+        }, SessionDescription(SessionDescription.Type.ANSWER, sdp))
     }
 
     fun onRemoteIce(json: String) {
-        jsonToIce(json)?.let { pc.addIceCandidate(it) }
+        val c = jsonToIce(json) ?: return
+        synchronized(iceLock) {
+            if (remoteSet) pc.addIceCandidate(c) else pendingIce.add(c)
+        }
+    }
+
+    // remote SDP 设好后补发缓存的 ICE
+    private fun flushIce() {
+        synchronized(iceLock) {
+            remoteSet = true
+            pendingIce.forEach { pc.addIceCandidate(it) }
+            pendingIce.clear()
+        }
     }
 
     fun close() {

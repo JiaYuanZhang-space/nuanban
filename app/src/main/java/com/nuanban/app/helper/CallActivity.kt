@@ -52,6 +52,7 @@ class CallActivity : ComponentActivity() {
                     if (rotation % 180 == 0) { videoW = w; videoH = h } else { videoW = h; videoH = w }
                 }
             })
+            setEnableHardwareScaler(true)
             setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
         }
         root = FrameLayout(this)
