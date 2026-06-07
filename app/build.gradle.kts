@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.zxing.embedded)
     implementation(libs.zxing.core)
+    implementation(libs.stream.webrtc)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
