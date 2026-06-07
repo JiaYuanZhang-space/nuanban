@@ -12,7 +12,9 @@
 
 **环境（已就绪，2026-06-07）：** `JAVA_HOME=D:\MySoft\Environment\jdk\JDK17`，`ANDROID_HOME=C:\Users\48605\AppData\Local\Android\Sdk`。命令行 gradle 若没继承到用户级环境变量，在命令前内联设置：PowerShell `$env:JAVA_HOME='D:\MySoft\Environment\jdk\JDK17'; $env:ANDROID_HOME='C:\Users\48605\AppData\Local\Android\Sdk';`。
 
-**工作目录：** `D:\AI-project\暖伴\app`（git 仓库根 `D:\AI-project\暖伴`）。先建分支 `p2-app`。
+**工作目录：** `D:\AI-project\nuanban\app`（git 仓库根 `D:\AI-project\nuanban`）。
+
+> **路径变更（2026-06-07）：** 仓库目录从 `暖伴` 改名为 ASCII `nuanban`——中文路径导致 JDK17 Windows 测试 worker argfile 编码错乱（GBK vs UTF-8）→ ClassNotFoundException。改 ASCII 后 T1 里那段 build.gradle 编码绕过 hack 已删，gradle.properties 清回干净版。App 显示名仍为「暖伴」。改名时 git 历史被重置，T0+T1 成果合并进单个 baseline commit。后续 gradle 命令在仓库根跑 `.\gradlew.bat`，先内联设 `$env:JAVA_HOME='D:\MySoft\Environment\jdk\JDK17'; $env:ANDROID_HOME='C:\Users\48605\AppData\Local\Android\Sdk'`。
 
 **引用 P1 契约（不可改）：**
 - HTTP：`POST /api/devices/register {role,name}→{deviceId,token}`；`POST /api/pairing/start`(Bearer 老人token)`→{code}`；`POST /api/bindings`(Bearer 儿女token)`{code}→{elderId}`；`GET /api/peers`(Bearer)`→{peers:[{deviceId,name,role}]}`。
