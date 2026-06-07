@@ -82,9 +82,10 @@ class CallActivity : ComponentActivity() {
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            // 放顶部：底部是老人导航栏(返回/主页)，最常用，不能挡
             val lp = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { gravity = Gravity.BOTTOM }
+            ).apply { gravity = Gravity.TOP }
             layoutParams = lp
             val each = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             addView(modeButton, each)
