@@ -20,9 +20,9 @@ android {
         buildConfigField("String", "BACKEND_WS", "\"ws://10.0.0.204:8080\"")
         // TURN 中转（跨网络通话用）。部署 coturn 后填：URL 如 "turn:1.2.3.4:3478"。
         // 留空则只用 STUN（仅同局域网/易穿透网络可通）。
-        buildConfigField("String", "TURN_URL", "\"\"")
+        buildConfigField("String", "TURN_URL", "\"turn:49.235.137.148:3478\"")
         buildConfigField("String", "TURN_USER", "\"nuanban\"")
-        buildConfigField("String", "TURN_PASS", "\"\"")
+        buildConfigField("String", "TURN_PASS", "\"17806765326\"")
     }
 
     buildTypes {
