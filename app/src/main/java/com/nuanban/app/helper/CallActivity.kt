@@ -73,13 +73,15 @@ class CallActivity : ComponentActivity() {
     private lateinit var panel: LinearLayout
 
     private fun addFloatingControls() {
+        val s = dp(60f).toInt()
         ball = TextView(this).apply {
             text = "暖"
-            setTextColor(Color.WHITE); textSize = 20f
+            setTextColor(Color.WHITE); textSize = 22f
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xCC3370FF.toInt()) }
-            val s = dp(52f).toInt()
-            layoutParams = FrameLayout.LayoutParams(s, s).apply { topMargin = dp(60f).toInt(); leftMargin = dp(12f).toInt() }
+            elevation = dp(8f)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF3370FF.toInt()) }
+            layoutParams = FrameLayout.LayoutParams(s, s)   // 左上(0,0)，用 translation 定位
+            translationX = dp(12f); translationY = dp(80f)
         }
         attachDragTap(ball, onTap = { expand() })
         root.addView(ball)
@@ -88,11 +90,13 @@ class CallActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = android.view.View.GONE
-            background = GradientDrawable().apply { cornerRadius = dp(24f); setColor(0xCC1F2329.toInt()) }
+            elevation = dp(8f)
+            background = GradientDrawable().apply { cornerRadius = dp(24f); setColor(0xE61F2329.toInt()) }
             setPadding(dp(4f).toInt(), dp(2f).toInt(), dp(8f).toInt(), dp(2f).toInt())
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(60f).toInt(); leftMargin = dp(12f).toInt() }
+            )
+            translationX = dp(12f); translationY = dp(80f)
         }
         val handle = navText("⋮⋮")
         attachDragTap(handle, onTap = { collapse() })   // 点手柄=收起；拖手柄=移动
@@ -109,42 +113,44 @@ class CallActivity : ComponentActivity() {
     }
 
     private fun expand() {
-        panel.x = ball.x; panel.y = ball.y
+        panel.translationX = ball.translationX; panel.translationY = ball.translationY
         ball.visibility = android.view.View.GONE
         panel.visibility = android.view.View.VISIBLE
         panel.post { clampToBounds(panel) }
     }
     private fun collapse() {
-        ball.x = panel.x; ball.y = panel.y
+        ball.translationX = panel.translationX; ball.translationY = panel.translationY
         panel.visibility = android.view.View.GONE
         ball.visibility = android.view.View.VISIBLE
-        ball.post { clampToBounds(ball) }
     }
 
-    // 全屏自由拖动 + 区分点按；松手停在原地（仅夹进屏幕，不吸边）
+    // 全屏自由拖动 + 区分点按；拖动时实时夹在屏幕内（不会拖丢）
     private fun attachDragTap(v: android.view.View, onTap: () -> Unit) {
         var sx = 0f; var sy = 0f; var rx = 0f; var ry = 0f; var moved = false
         v.setOnTouchListener { view, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { sx = view.x; sy = view.y; rx = e.rawX; ry = e.rawY; moved = false }
+                MotionEvent.ACTION_DOWN -> {
+                    sx = view.translationX; sy = view.translationY; rx = e.rawX; ry = e.rawY; moved = false
+                }
                 MotionEvent.ACTION_MOVE -> {
                     if (hypot((e.rawX - rx).toDouble(), (e.rawY - ry).toDouble()) > dp(8f)) moved = true
-                    view.x = sx + (e.rawX - rx)
-                    view.y = sy + (e.rawY - ry)
+                    val maxX = (root.width - view.width).toFloat().coerceAtLeast(0f)
+                    val maxY = (root.height - view.height).toFloat().coerceAtLeast(0f)
+                    view.translationX = (sx + (e.rawX - rx)).coerceIn(0f, maxX)
+                    view.translationY = (sy + (e.rawY - ry)).coerceIn(0f, maxY)
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                    if (moved) clampToBounds(view) else if (e.action == MotionEvent.ACTION_UP) onTap()
+                MotionEvent.ACTION_UP -> if (!moved) onTap()
+                else -> {}
             }
             true
         }
     }
 
-    // 不让拖出屏幕（保留落点，不吸边）
     private fun clampToBounds(v: android.view.View) {
         val maxX = (root.width - v.width).toFloat().coerceAtLeast(0f)
         val maxY = (root.height - v.height).toFloat().coerceAtLeast(0f)
-        v.x = v.x.coerceIn(0f, maxX)
-        v.y = v.y.coerceIn(0f, maxY)
+        v.translationX = v.translationX.coerceIn(0f, maxX)
+        v.translationY = v.translationY.coerceIn(0f, maxY)
     }
 
     private fun navButton(label: String, danger: Boolean = false, onClick: () -> Unit): TextView =
