@@ -17,6 +17,22 @@ fun ElderHomeScreen(vm: ElderViewModel) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.ensureRegistered("家里老人") }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    DisposableEffect(Unit) {
+        val container = (context.applicationContext as com.nuanban.app.NuanbanApp).container
+        val creds = kotlinx.coroutines.runBlocking { container.credentialStore.load() }
+        var sc: com.nuanban.app.signaling.SignalingClient? = null
+        if (creds != null) {
+            sc = com.nuanban.app.signaling.SignalingClient(container.backendWs, onIncoming = { msg ->
+                if (msg is com.nuanban.app.signaling.Incoming.IncomingCall) {
+                    com.nuanban.app.elder.IncomingCallActivity.start(context, msg.from)
+                }
+            })
+            sc.connect(creds.deviceId, creds.token)
+        }
+        onDispose { sc?.close() }
+    }
+
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
