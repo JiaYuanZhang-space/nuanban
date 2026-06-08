@@ -20,6 +20,18 @@ class HelperViewModelTest {
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
+    @Test fun load_populates_deviceId_and_peers() = runTest(dispatcher) {
+        val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
+        val api = FakeApi(peersResult = listOf(Peer("and-elder", "奶奶", "elder")))
+        val vm = HelperViewModel(api, store, FakeAliasStore())
+
+        vm.load()
+        advanceUntilIdle()
+
+        assertEquals("and-h", vm.state.value.deviceId)
+        assertEquals(listOf(Peer("and-elder", "奶奶", "elder")), vm.state.value.peers)
+    }
+
     @Test fun bind_from_scanned_qr_binds_and_refreshes() = runTest(dispatcher) {
         val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
         val api = FakeApi(bindElderId = "and-elder", peersResult = listOf(Peer("and-elder", "奶奶", "elder")))

@@ -7,7 +7,7 @@ class FakeCredentialStore(
 ) : CredentialStore {
     override suspend fun load(): Credentials? = current
     override suspend fun save(c: Credentials) { current = c }
-    override suspend fun clear() { current = null }
+    override suspend fun clear() { current = null; mode = null }
     override suspend fun loadMode(): String? = mode
     override suspend fun saveMode(mode: String?) { this.mode = mode }
 }

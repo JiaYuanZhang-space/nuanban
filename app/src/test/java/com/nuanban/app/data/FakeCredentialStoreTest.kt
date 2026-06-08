@@ -23,4 +23,20 @@ class FakeCredentialStoreTest {
         store.clear()
         assertNull(store.load())
     }
+
+    @Test fun saves_and_loads_mode() = runBlocking {
+        val store = FakeCredentialStore()
+        assertNull(store.loadMode())
+        store.saveMode("elder")
+        assertEquals("elder", store.loadMode())
+        store.saveMode(null)
+        assertNull(store.loadMode())
+    }
+
+    @Test fun clear_also_wipes_mode() = runBlocking {
+        val store = FakeCredentialStore()
+        store.saveMode("helper")
+        store.clear()
+        assertNull(store.loadMode())
+    }
 }
