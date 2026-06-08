@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { BindingService, Role } from './bindingService';
+import { BindingService } from './bindingService';
 
 // 从 Authorization: Bearer <token> 解析设备身份
 function auth(svc: BindingService) {
@@ -20,35 +20,31 @@ export function createBindingRouter(svc: BindingService): Router {
   const r = Router();
   const requireAuth = auth(svc);
 
+  // 设备指纹注册（幂等 upsert）。deviceId 由客户端传入。
   r.post('/devices/register', (req, res) => {
-    const { role, name } = req.body ?? {};
-    if (role !== 'elder' && role !== 'helper') {
-      return res.status(400).json({ error: 'role must be elder or helper' });
+    const { deviceId, name } = req.body ?? {};
+    if (typeof deviceId !== 'string' || !deviceId.trim()) {
+      return res.status(400).json({ error: 'deviceId required' });
     }
     if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ error: 'name required' });
     }
-    const dev = svc.registerDevice(role as Role, name.trim());
+    const dev = svc.upsertDevice(deviceId.trim(), name.trim());
     res.json(dev);
   });
 
-  r.post('/pairing/start', requireAuth, (req, res) => {
-    const elderId = (req as any).deviceId as string;
-    const code = svc.startPairing(elderId);
-    res.json({ code });
-  });
-
+  // 帮手按老人永久编号绑定
   r.post('/bindings', requireAuth, (req, res) => {
     const helperId = (req as any).deviceId as string;
-    const { code } = req.body ?? {};
-    if (typeof code !== 'string') {
-      return res.status(400).json({ error: 'code required' });
+    const { elderCode } = req.body ?? {};
+    if (typeof elderCode !== 'string' || !elderCode.trim()) {
+      return res.status(400).json({ error: 'elderCode required' });
     }
     try {
-      const elderId = svc.createBinding(helperId, code);
+      const elderId = svc.bindByCode(helperId, elderCode.trim());
       res.json({ elderId });
     } catch {
-      res.status(400).json({ error: 'invalid pairing code' });
+      res.status(400).json({ error: 'invalid code' });
     }
   });
 

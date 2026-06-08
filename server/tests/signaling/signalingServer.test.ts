@@ -38,9 +38,9 @@ describe('signaling server', () => {
     db = openDb(':memory:');
     svc = new BindingService(db);
     push = new StubPushService();
-    elder = svc.registerDevice('elder', '奶奶');
-    helper = svc.registerDevice('helper', '儿子');
-    svc.createBinding(helper.deviceId, svc.startPairing(elder.deviceId));
+    elder = svc.upsertDevice('fp-elder', '奶奶');
+    helper = svc.upsertDevice('fp-helper', '儿子');
+    svc.bindByCode(helper.deviceId, elder.deviceId);
 
     http = createServer();
     wss = new WebSocketServer({ server: http });
@@ -115,7 +115,7 @@ describe('signaling server', () => {
   });
 
   it('refuses to relay to a non-bound peer', async () => {
-    const stranger = svc.registerDevice('helper', '陌生人');
+    const stranger = svc.upsertDevice('fp-stranger', '陌生人');
     const s = await connect(port);
     send(s, { type: 'auth', deviceId: stranger.deviceId, token: stranger.token });
     await nextMsg(s);
