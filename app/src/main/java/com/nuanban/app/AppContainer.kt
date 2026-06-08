@@ -26,11 +26,13 @@ class AppContainer(appContext: Context) {
         signaling.connect(deviceId, token)
     }
 
-    // 切换身份时：断开旧连接、重建，允许以新身份重连
-    @Synchronized fun resetForRoleSwitch() {
-        signaling.close()
-        signaling = SignalingClient(backendWs) { signalingHub.emit(it) }
-        signalingStarted = false
+    // 启动引导：确保本机已注册（按设备指纹幂等 upsert）。返回凭证。
+    suspend fun ensureRegistered(deviceId: String, name: String): com.nuanban.app.data.Credentials {
+        credentialStore.load()?.let { return it }
+        val r = api.register(deviceId, name)
+        val c = com.nuanban.app.data.Credentials(r.deviceId, r.token, name)
+        credentialStore.save(c)
+        return c
     }
 
     // STUN（公网）+ 可选 TURN（部署 coturn 后经 BuildConfig 注入）。
