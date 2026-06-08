@@ -21,34 +21,27 @@ class ApiClientTest {
     }
     @After fun teardown() { server.shutdown() }
 
-    @Test fun register_posts_and_parses() = runBlocking {
-        server.enqueue(MockResponse().setBody("""{"deviceId":"d1","token":"t1"}"""))
-        val res = api.register("elder", "奶奶")
-        assertEquals(RegisterResponse("d1", "t1"), res)
+    @Test fun register_posts_deviceId_and_name() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"deviceId":"fp-1","token":"t1"}"""))
+        val res = api.register("fp-1", "奶奶")
+        assertEquals(RegisterResponse("fp-1", "t1"), res)
 
         val req: RecordedRequest = server.takeRequest()
         assertEquals("POST", req.method)
         assertEquals("/api/devices/register", req.path)
-        assertTrue(req.body.readUtf8().contains("\"role\":\"elder\""))
+        val body = req.body.readUtf8()
+        assertTrue(body.contains("\"deviceId\":\"fp-1\""))
+        assertTrue(body.contains("\"name\":\"奶奶\""))
     }
 
-    @Test fun start_pairing_sends_bearer() = runBlocking {
-        server.enqueue(MockResponse().setBody("""{"code":"ABC234"}"""))
-        val code = api.startPairing("t-elder")
-        assertEquals("ABC234", code)
-        val req = server.takeRequest()
-        assertEquals("/api/pairing/start", req.path)
-        assertEquals("Bearer t-elder", req.getHeader("Authorization"))
-    }
-
-    @Test fun create_binding_posts_code() = runBlocking {
-        server.enqueue(MockResponse().setBody("""{"elderId":"d-elder"}"""))
-        val elderId = api.createBinding("t-helper", "ABC234")
-        assertEquals("d-elder", elderId)
+    @Test fun bind_by_code_posts_elderCode_with_bearer() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"elderId":"fp-elder"}"""))
+        val elderId = api.bindByCode("t-helper", "fp-elder")
+        assertEquals("fp-elder", elderId)
         val req = server.takeRequest()
         assertEquals("/api/bindings", req.path)
         assertEquals("Bearer t-helper", req.getHeader("Authorization"))
-        assertTrue(req.body.readUtf8().contains("\"code\":\"ABC234\""))
+        assertTrue(req.body.readUtf8().contains("\"elderCode\":\"fp-elder\""))
     }
 
     @Test fun list_peers_parses_array() = runBlocking {
@@ -60,7 +53,7 @@ class ApiClientTest {
     @Test fun non_2xx_throws_ApiException() {
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"bad"}"""))
         var threw = false
-        try { runBlocking { api.register("robot", "x") } } catch (e: ApiException) { threw = true; assertEquals(400, e.code) }
+        try { runBlocking { api.register("", "x") } } catch (e: ApiException) { threw = true; assertEquals(400, e.code) }
         assertTrue(threw)
     }
 }

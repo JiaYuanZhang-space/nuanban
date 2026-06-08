@@ -14,21 +14,18 @@ class ApiClient(
     private val baseUrl: String,
     private val client: OkHttpClient = OkHttpClient(),
     private val json: Json = Json { ignoreUnknownKeys = true },
-) : ElderApi, HelperApi {
+) : HelperApi {
     private val JSON = "application/json; charset=utf-8".toMediaType()
 
-    override suspend fun register(role: String, name: String): RegisterResponse {
-        val body = json.encodeToString(RegisterRequest.serializer(), RegisterRequest(role, name))
+    // 设备指纹注册（幂等）。bootstrap 调用。
+    suspend fun register(deviceId: String, name: String): RegisterResponse {
+        val body = json.encodeToString(RegisterRequest.serializer(), RegisterRequest(deviceId, name))
         return post("/api/devices/register", body, null, RegisterResponse.serializer())
     }
 
-    override suspend fun startPairing(elderToken: String): String {
-        return post("/api/pairing/start", "{}", elderToken, PairingStartResponse.serializer()).code
-    }
-
-    override suspend fun createBinding(helperToken: String, code: String): String {
-        val body = json.encodeToString(BindRequest.serializer(), BindRequest(code))
-        return post("/api/bindings", body, helperToken, BindResponse.serializer()).elderId
+    override suspend fun bindByCode(token: String, elderCode: String): String {
+        val body = json.encodeToString(BindRequest.serializer(), BindRequest(elderCode))
+        return post("/api/bindings", body, token, BindResponse.serializer()).elderId
     }
 
     override suspend fun listPeers(token: String): List<Peer> {
