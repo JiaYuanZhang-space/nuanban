@@ -43,8 +43,8 @@ export function createBindingRouter(svc: BindingService): Router {
     try {
       const elderId = svc.bindByCode(helperId, elderCode.trim());
       res.json({ elderId });
-    } catch {
-      res.status(400).json({ error: 'invalid code' });
+    } catch (e) {
+      res.status(400).json({ error: (e as Error).message });
     }
   });
 

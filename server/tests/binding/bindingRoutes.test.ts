@@ -85,6 +85,17 @@ describe('binding routes', () => {
       .set('Authorization', `Bearer ${helper.token}`)
       .send({ elderCode: 'fp-nobody' });
     expect(res.status).toBe(400);
+    expect(res.body.error).toBe('invalid code');
+  });
+
+  it('rejects binding to self with a distinct message', async () => {
+    const me = await register(app, 'fp-me', '我');
+    const res = await request(app)
+      .post('/api/bindings')
+      .set('Authorization', `Bearer ${me.token}`)
+      .send({ elderCode: 'fp-me' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('cannot bind to self');
   });
 
   it('DELETE /api/bindings/:peerId removes a binding', async () => {
