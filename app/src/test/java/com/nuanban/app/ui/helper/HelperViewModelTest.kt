@@ -3,7 +3,7 @@ package com.nuanban.app.ui.helper
 import com.nuanban.app.data.Credentials
 import com.nuanban.app.data.FakeCredentialStore
 import com.nuanban.app.data.Peer
-import com.nuanban.app.pairing.PairingPayload
+import com.nuanban.app.pairing.ElderCode
 import com.nuanban.app.ui.FakeAliasStore
 import com.nuanban.app.ui.FakeApi
 import kotlinx.coroutines.Dispatchers
@@ -20,49 +20,58 @@ class HelperViewModelTest {
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
-    @Test fun onScanned_binds_and_refreshes_peers() = runTest(dispatcher) {
-        val store = FakeCredentialStore(Credentials("d-h", "t-h", "helper", "儿子"))
-        val api = FakeApi(bindElderId = "elder-77", peersResult = listOf(Peer("elder-77", "奶奶", "elder")))
+    @Test fun bind_from_scanned_qr_binds_and_refreshes() = runTest(dispatcher) {
+        val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
+        val api = FakeApi(bindElderId = "and-elder", peersResult = listOf(Peer("and-elder", "奶奶", "elder")))
         val vm = HelperViewModel(api, store, FakeAliasStore())
 
-        vm.onScanned(PairingPayload.encode("elder-77", "ABC234"))
+        vm.bind(ElderCode.encode("and-elder"))
         advanceUntilIdle()
 
-        assertEquals("ABC234", api.lastBindCode)
-        assertEquals("elder-77", vm.state.value.lastBoundElderId)
-        assertEquals(listOf(Peer("elder-77", "奶奶", "elder")), vm.state.value.peers)
+        assertEquals("and-elder", api.lastBindCode)
+        assertEquals("and-elder", vm.state.value.lastBoundElderId)
+        assertEquals(listOf(Peer("and-elder", "奶奶", "elder")), vm.state.value.peers)
     }
 
-    @Test fun onScanned_rejects_bad_qr() = runTest(dispatcher) {
-        val store = FakeCredentialStore(Credentials("d-h", "t-h", "helper", "儿子"))
-        val vm = HelperViewModel(FakeApi(), store, FakeAliasStore())
-        vm.onScanned("https://evil.example")
+    @Test fun bind_from_typed_plain_code_works() = runTest(dispatcher) {
+        val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
+        val api = FakeApi(bindElderId = "and-elder")
+        val vm = HelperViewModel(api, store, FakeAliasStore())
+
+        vm.bind("and-elder")
         advanceUntilIdle()
-        assertEquals("二维码无效", vm.state.value.error)
+
+        assertEquals("and-elder", api.lastBindCode)
+    }
+
+    @Test fun bind_rejects_blank_code() = runTest(dispatcher) {
+        val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
+        val vm = HelperViewModel(FakeApi(), store, FakeAliasStore())
+        vm.bind("nuanban:")
+        advanceUntilIdle()
+        assertEquals("编号无效", vm.state.value.error)
     }
 
     @Test fun deletePeer_calls_api_and_refreshes() = runTest(dispatcher) {
-        val store = FakeCredentialStore(Credentials("d-h", "t-h", "helper", "儿子"))
+        val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
         val api = FakeApi(peersResult = emptyList())
         val vm = HelperViewModel(api, store, FakeAliasStore())
 
-        vm.deletePeer("elder-77")
+        vm.deletePeer("and-elder")
         advanceUntilIdle()
 
-        assertEquals("elder-77", api.lastDeletedPeer)
+        assertEquals("and-elder", api.lastDeletedPeer)
         assertEquals(emptyList<Peer>(), vm.state.value.peers)
     }
 
     @Test fun setAlias_overrides_display_name() = runTest(dispatcher) {
-        val store = FakeCredentialStore(Credentials("d-h", "t-h", "helper", "儿子"))
+        val store = FakeCredentialStore(Credentials("and-h", "t-h", "儿子"))
         val vm = HelperViewModel(FakeApi(), store, FakeAliasStore())
 
-        vm.setAlias("elder-77", "妈妈")
+        vm.setAlias("and-elder", "妈妈")
         advanceUntilIdle()
 
-        val peer = Peer("elder-77", "PEM-TL00", "elder")
-        assertEquals("妈妈", vm.state.value.displayName(peer))
-        // 无别名时回退到注册名
+        assertEquals("妈妈", vm.state.value.displayName(Peer("and-elder", "PEM-TL00", "elder")))
         assertEquals("PEM-TL00", vm.state.value.displayName(Peer("other", "PEM-TL00", "elder")))
     }
 }

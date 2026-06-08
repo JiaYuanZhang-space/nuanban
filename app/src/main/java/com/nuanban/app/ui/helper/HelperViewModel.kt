@@ -7,7 +7,7 @@ import com.nuanban.app.data.Credentials
 import com.nuanban.app.data.CredentialStore
 import com.nuanban.app.data.HelperApi
 import com.nuanban.app.data.Peer
-import com.nuanban.app.pairing.PairingPayload
+import com.nuanban.app.pairing.ElderCode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,32 +32,27 @@ class HelperViewModel(
     private val _state = MutableStateFlow(HelperUiState())
     val state: StateFlow<HelperUiState> = _state.asStateFlow()
 
-    fun ensureRegistered(name: String) {
+    // 读本机编号 + 拉对端列表（注册已在 bootstrap 完成）。
+    fun load() {
         viewModelScope.launch {
-            val existing = store.load()
-            if (existing != null && existing.role == "helper") {
-                _state.value = _state.value.copy(deviceId = existing.deviceId)
-                reload(existing); return@launch
-            }
-            try {
-                val r = api.register("helper", name)
-                store.save(Credentials(r.deviceId, r.token, "helper", name))
-                _state.value = _state.value.copy(deviceId = r.deviceId)
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(error = e.message)
-            }
+            val c = store.load() ?: return@launch
+            _state.value = _state.value.copy(deviceId = c.deviceId)
+            reload(c)
         }
     }
 
-    fun onScanned(raw: String) {
-        val payload = PairingPayload.decode(raw) ?: run {
-            _state.value = _state.value.copy(error = "二维码无效"); return
+    // raw 可为扫码结果（带 nuanban: 前缀）或手动输入的纯编号。
+    fun bind(raw: String) {
+        val code = ElderCode.decode(raw) ?: run {
+            _state.value = _state.value.copy(error = "编号无效"); return
         }
         viewModelScope.launch {
-            val c = store.load() ?: run { _state.value = _state.value.copy(error = "未注册"); return@launch }
+            val c = store.load() ?: run {
+                _state.value = _state.value.copy(error = "未注册"); return@launch
+            }
             try {
-                val elderId = api.createBinding(c.token, payload.code)
-                _state.value = _state.value.copy(lastBoundElderId = elderId)
+                val elderId = api.bindByCode(c.token, code)
+                _state.value = _state.value.copy(lastBoundElderId = elderId, error = null)
                 reload(c)
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.message)
