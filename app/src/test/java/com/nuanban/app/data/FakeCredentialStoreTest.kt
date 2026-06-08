@@ -12,14 +12,14 @@ class FakeCredentialStoreTest {
 
     @Test fun saves_and_loads() = runBlocking {
         val store = FakeCredentialStore()
-        val c = Credentials(deviceId = "d1", token = "t1", role = "elder", name = "奶奶")
+        val c = Credentials(deviceId = "d1", token = "t1", name = "奶奶")
         store.save(c)
         assertEquals(c, store.load())
     }
 
     @Test fun clear_removes() = runBlocking {
         val store = FakeCredentialStore()
-        store.save(Credentials("d1", "t1", "elder", "奶奶"))
+        store.save(Credentials("d1", "t1", "奶奶"))
         store.clear()
         assertNull(store.load())
     }
