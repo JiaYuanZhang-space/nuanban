@@ -1,7 +1,6 @@
 CREATE TABLE IF NOT EXISTS devices (
   device_id  TEXT PRIMARY KEY,
   token      TEXT NOT NULL,
-  role       TEXT NOT NULL CHECK (role IN ('elder', 'helper')),
   name       TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
