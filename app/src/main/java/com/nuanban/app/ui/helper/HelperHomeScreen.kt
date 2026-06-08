@@ -25,14 +25,15 @@ import com.nuanban.app.ui.theme.FeishuSubText
 fun HelperHomeScreen(vm: HelperViewModel, onSwitch: () -> Unit = {}) {
     val state by vm.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
+    LaunchedEffect(Unit) { vm.load() }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
-        result.contents?.let { vm.onScanned(it) }
+        result.contents?.let { vm.bind(it) }
     }
 
     var menuPeer by remember { mutableStateOf<Peer?>(null) }
     var renamePeer by remember { mutableStateOf<Peer?>(null) }
+    var showInput by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -41,8 +42,7 @@ fun HelperHomeScreen(vm: HelperViewModel, onSwitch: () -> Unit = {}) {
                 color = MaterialTheme.colorScheme.primary)
             TextButton(onClick = onSwitch) { Text("切换身份", fontSize = 14.sp) }
         }
-        Text("本机 ${android.os.Build.MODEL} · 编号 ${state.deviceId?.takeLast(6) ?: "…"}",
-            fontSize = 13.sp, color = FeishuSubText)
+        Text("本机 ${android.os.Build.MODEL}", fontSize = 13.sp, color = FeishuSubText)
 
         Button(
             onClick = {
@@ -57,6 +57,12 @@ fun HelperHomeScreen(vm: HelperViewModel, onSwitch: () -> Unit = {}) {
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) { Text("＋ 扫码绑定老人", fontSize = 18.sp) }
+
+        OutlinedButton(
+            onClick = { showInput = true },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) { Text("输入编号绑定", fontSize = 16.sp) }
 
         if (state.peers.isNotEmpty()) {
             Text("点击拨打 · 长按改名或删除", fontSize = 13.sp, color = FeishuSubText)
@@ -91,6 +97,22 @@ fun HelperHomeScreen(vm: HelperViewModel, onSwitch: () -> Unit = {}) {
             }
         }
         state.error?.let { Text("出错：$it", fontSize = 14.sp, color = FeishuRed) }
+    }
+
+    if (showInput) {
+        var input by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showInput = false },
+            title = { Text("输入老人编号") },
+            text = {
+                OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                    label = { Text("粘贴或输入老人手机上的编号") })
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.bind(input); showInput = false }) { Text("绑定") }
+            },
+            dismissButton = { TextButton(onClick = { showInput = false }) { Text("取消") } },
+        )
     }
 
     menuPeer?.let { p ->

@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -24,7 +25,7 @@ import com.nuanban.app.ui.theme.FeishuSubText
 @Composable
 fun ElderHomeScreen(vm: ElderViewModel, onSwitch: () -> Unit = {}) {
     val state by vm.state.collectAsState()
-    LaunchedEffect(Unit) { vm.ensureRegistered(android.os.Build.MODEL) }
+    LaunchedEffect(Unit) { vm.load() }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     DisposableEffect(state.deviceId) {
@@ -66,8 +67,7 @@ fun ElderHomeScreen(vm: ElderViewModel, onSwitch: () -> Unit = {}) {
                 color = MaterialTheme.colorScheme.primary)
             TextButton(onClick = onSwitch) { Text("切换身份", fontSize = 14.sp) }
         }
-        Text("本机 ${android.os.Build.MODEL} · 编号 ${state.deviceId?.takeLast(6) ?: "…"}",
-            fontSize = 13.sp, color = FeishuSubText)
+        Text("本机 ${android.os.Build.MODEL}", fontSize = 13.sp, color = FeishuSubText)
 
         // 无障碍状态卡
         if (!a11yOn) {
@@ -89,7 +89,7 @@ fun ElderHomeScreen(vm: ElderViewModel, onSwitch: () -> Unit = {}) {
             Text("✅ 已开启无障碍，孩子可以远程帮你", color = FeishuGreen, fontSize = 14.sp)
         }
 
-        // 二维码卡
+        // 永久编号 + 二维码卡
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -101,18 +101,17 @@ fun ElderHomeScreen(vm: ElderViewModel, onSwitch: () -> Unit = {}) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text("让孩子扫这个码", fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                Text("让孩子扫码，或输入下面的编号", fontSize = 20.sp, fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center)
                 val qr = state.qrPayload
+                val id = state.deviceId
                 if (qr != null) {
-                    Image(generateQrBitmap(qr).asImageBitmap(), contentDescription = "配对二维码",
+                    Image(generateQrBitmap(qr).asImageBitmap(), contentDescription = "绑定二维码",
                         modifier = Modifier.size(260.dp))
-                    Text("扫码后即可绑定", fontSize = 14.sp, color = FeishuSubText)
-                } else {
-                    Button(
-                        onClick = { vm.startPairing() },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(72.dp),
-                    ) { Text("生成配对码", fontSize = 20.sp) }
+                }
+                if (id != null) {
+                    Text("我的编号", fontSize = 14.sp, color = FeishuSubText)
+                    Text(id, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
